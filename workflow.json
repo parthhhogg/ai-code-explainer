@@ -1,0 +1,257 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "1. read code related email - trigger\n2. summarize code using llm\n3. generate comments for the code\n4. step 2 and 3 to be done in parallel conditionn\n5.merge the outputs of step 2 and 3 \n6. send to output me as well ",
+        "height": 240
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -768,
+        -320
+      ],
+      "typeVersion": 1,
+      "id": "183153a1-6bc0-4bd1-9d83-e8c548a5c56d",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "sender": "REPLACE_WITH_SENDER_EMAIL"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -400,
+        -16
+      ],
+      "id": "6fe2f7c6-babb-4a10-a846-7c880b457c97",
+      "name": "Gmail Trigger"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Given the code below:\ncode-\n {{ $json.text }}\n\ngenerate comments for the code so i can understand easily wherever required do not modify theexisting code at all ",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "you are a helpful assistant and know how to write code in python. you can help me to understand the code by adding comments to it "
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -176,
+        -320
+      ],
+      "id": "cd760c55-ca95-4bd9-bc82-777bb7bf3888",
+      "name": "Comments-Addition"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Given the code below \nCode:\n\n {{ $json.text }}\n\nGenerate a summary of what this code does inn very simple language. do note that summary should contain all the important details there are in code so i know what the code is about in a quick glance ",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an expert in python code. you have the ability to summarize code in easy and simple language . you have the knack to provide important details in the summary"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -176,
+        192
+      ],
+      "id": "447cc803-edd0-457b-89bb-3a912c3634b6",
+      "name": "Code summary"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -96,
+        -80
+      ],
+      "id": "e3bfabb2-91d2-4631-8a84-b6c5e0f3f7a0",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -96,
+        416
+      ],
+      "id": "f2f7ae3d-cc1f-4b18-88ea-528b8c2035ac",
+      "name": "Google Gemini Chat Model1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        176,
+        -16
+      ],
+      "id": "51f6ff4b-923f-4058-93b8-5056c4a2ac5f",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -16
+      ],
+      "id": "25cab27b-18ac-4198-9c0c-dfbedb2ea485",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_YOUR_EMAIL",
+        "subject": "code summarize and comments ",
+        "emailType": "text",
+        "message": "=Code with comments:\n\n {{ $json.text[0] }}\n\ncode summary:\n{{ $json.text[1] }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        -16
+      ],
+      "id": "59ae8aff-5bf2-4588-ab7f-356e09d13337",
+      "name": "Send a message"
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Comments-Addition",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Comments-Addition",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Code summary",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comments-Addition": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code summary": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
